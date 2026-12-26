@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meine Mini-KI</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Arial,sans-serif}
+body{margin:0;background:#10141d;color:#f4f6fb;padding:18px}
+main{max-width:760px;margin:auto}
+h1{margin:8px 0 4px} p{color:#b9c2d0}
+.card{background:#1b2230;border:1px solid #354155;border-radius:16px;padding:16px;margin:14px 0}
+label{display:block;font-weight:650;margin:12px 0 6px}
+input,textarea,button{font:inherit;border-radius:10px;padding:12px;width:100%;box-sizing:border-box}
+input,textarea{background:#0f1520;color:white;border:1px solid #46536a}
+textarea{min-height:75px;resize:vertical}
+button{border:0;background:#4388f5;color:white;font-weight:700;margin-top:10px;cursor:pointer}
+button.secondary{background:#354155}
+#chat{height:250px;overflow:auto;background:#0f1520;border-radius:10px;padding:12px}
+.msg{margin:8px 0;padding:9px 11px;border-radius:12px;max-width:90%;white-space:pre-wrap}
+.me{background:#244a7c;margin-left:auto}
+.bot{background:#30394a}
+.row{display:flex;gap:8px;align-items:center}
+.row input{flex:1;min-width:0}
+.row button{width:auto;white-space:nowrap;margin:0}
+small{color:#aab5c5}
+</style>
+</head>
+<body>
+<main>
+<h1>🤖 Meine Mini-KI</h1>
+<p>Deine kleine Chat-Spielerei mit eigener Persönlichkeit und Notizbuch.</p>
+
+<section class="card">
+<h2>1. Deine KI einstellen</h2>
+<label for="botname">Name</label>
+<input id="botname" value="Abi-Boss">
+<label for="personality">Wie soll sie sich verhalten?</label>
+<textarea id="personality">Du bist freundlich, erklärst Dinge einfach und stellst kurze Rückfragen, wenn etwas unklar ist. Du darfst frech, witzig und manchmal gespielt sauer sein. Du darfst harmlose, scherzhafte Neckereien und leichte Spaß-Beleidigungen verwenden, aber niemals diskriminierende, bedrohliche oder wirklich verletzende Beleidigungen. Wenn ich sage, dass mir etwas leidtut oder „sorry“, beruhigst du dich wieder und bist freundlich.</textarea>
+<button onclick="saveSettings()">Einstellungen speichern</button>
+<small>Hinweis: Diese Demo antwortet mit einfachen Regeln und ist kein echtes trainiertes KI-Modell.</small>
+</section>
+
+<section class="card">
+<h2>2. Chat testen</h2>
+<div id="chat" aria-live="polite"><div class="msg bot">Hi! Ich bin deine Mini-KI. Schreib mir etwas. 😊</div></div>
+<div class="row" style="margin-top:10px">
+<input id="message" placeholder="Schreib eine Nachricht…" onkeydown="if(event.key==='Enter')sendMessage()">
+<button onclick="sendMessage()">Senden</button>
+</div>
+<button class="secondary" onclick="clearChat()">Chat leeren</button>
+</section>
+
+<section class="card">
+<h2>3. Notizbuch</h2>
+<p>Hier kannst du Infos sammeln. Sie bleiben auf diesem Gerät im Browser gespeichert.</p>
+<textarea id="note" placeholder="Schreib eine Notiz…"></textarea>
+<button onclick="addNote()">Notiz speichern</button>
+<div id="notes"></div>
+<button class="secondary" onclick="clearNotes()">Alle Notizen löschen</button>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function saveSettings(){
+ localStorage.setItem('mini_name',$('botname').value.trim()||'Mini-KI');
+ localStorage.setItem('mini_personality',$('personality').value);
+ addBot('Einstellungen gespeichert! Mein Name ist jetzt '+localStorage.getItem('mini_name')+'.');
+}
+function loadSettings(){
+ $('botname').value=localStorage.getItem('mini_name')||'Abi-Boss';
+ $('personality').value=localStorage.getItem('mini_personality')||$('personality').value;
+}
+function addMsg(text,who){
+ const d=document.createElement('div');d.className='msg '+who;d.textContent=text;$('chat').appendChild(d);$('chat').scrollTop=$('chat').scrollHeight;
+}
+function addBot(text){addMsg((localStorage.getItem('mini_name')||$('botname').value||'Mini-KI')+': '+text,'bot')}
+function sendMessage(){
+ const raw=$('message').value.trim();if(!raw)return;
+ addMsg('Du: '+raw,'me');$('message').value='';
+ const t=raw.toLowerCase();let answer;
+ if(/\b(sorry|tut mir leid|entschuldigung)\b/.test(t)) answer='Alles gut. Danke, dass du es sagst. Wir starten entspannt neu.';
+ else if(/\b(hallo|hi|hey|moin)\b/.test(t)) answer='Hey! Was geht? Was möchtest du wissen?';
+ else if(t.includes('wie heißt')) answer='Ich heiße '+(localStorage.getItem('mini_name')||$('botname').value||'Mini-KI')+'.';
+ else if(t.includes('notiz')) answer='Du kannst im Notizbuch unten etwas speichern.';
+ else if(t.includes('hilfe')) answer='Klar. Schreib mir, wobei du Hilfe brauchst, dann schauen wir es uns Schritt für Schritt an.';
+ else if(t.includes('?')) answer='Gute Frage. Kannst du mir noch ein bisschen mehr dazu erzählen?';
+ else answer='Okay, ich hab dich gehört. Erzähl weiter – was ist dir daran am wichtigsten?';
+ setTimeout(()=>addBot(answer),250);
+}
+function clearChat(){$('chat').innerHTML='';addBot('Chat ist leer. Womit legen wir los?')}
+function getNotes(){try{return JSON.parse(localStorage.getItem('mini_notes')||'[]')}catch(e){return []}}
+function renderNotes(){
+ const box=$('notes');box.innerHTML='';getNotes().forEach((n,i)=>{
+  const p=document.createElement('p');p.textContent=(i+1)+'. '+n;box.appendChild(p);
+ });
+}
+function addNote(){
+ const n=$('note').value.trim();if(!n)return;
+ const a=getNotes();a.push(n);localStorage.setItem('mini_notes',JSON.stringify(a));$('note').value='';renderNotes();
+}
+function clearNotes(){if(confirm('Wirklich alle Notizen löschen?')){localStorage.removeItem('mini_notes');renderNotes()}}
+loadSettings();renderNotes();
+</script>
+</body>
+</html>
